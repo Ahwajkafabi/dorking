@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Toko Bete Dorking</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<style>
+body {
+    margin:0;
+    background: radial-gradient(circle at top, #001a1a, #000);
+    color: #00ffcc;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+/* HEADER */
+h1 {
+    text-align: center;
+    text-shadow: 0 0 10px #00ffcc, 0 0 25px #00ffcc;
+    animation: glow 2s infinite alternate;
+}
+
+@keyframes glow {
+    from { text-shadow: 0 0 5px #00ffcc; }
+    to { text-shadow: 0 0 25px #00ffcc; }
+}
+
+.container {
+    text-align: center;
+    padding: 15px;
+}
+
+/* INPUT */
+input {
+    padding:12px;
+    border-radius: 10px;
+    border:1px solid #00ffcc;
+    background: rgba(0,0,0,0.6);
+    color:#0f0;
+    outline:none;
+    width: 80%;
+    max-width:300px;
+    transition: 0.3s;
+}
+
+input:focus {
+    box-shadow: 0 0 10px #00ffcc;
+}
+
+/* BUTTON */
+button {
+    padding:10px 14px;
+    margin:5px;
+    border-radius: 10px;
+    border:1px solid #00ffcc;
+    background: rgba(0,255,200,0.05);
+    color:#0f0;
+    cursor:pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+button:active {
+    transform: scale(0.92);
+}
+
+button:hover {
+    background: rgba(0,255,200,0.15);
+    box-shadow: 0 0 10px #00ffcc;
+}
+
+button::after {
+    content:"";
+    position:absolute;
+    width:100%;
+    height:100%;
+    background: rgba(0,255,200,0.2);
+    left:-100%;
+    top:0;
+    transition:0.4s;
+}
+
+button:hover::after {
+    left:0;
+}
+
+/* RESULT CARD */
+#results a {
+    display:block;
+    background: rgba(0,255,200,0.05);
+    border-radius: 12px;
+    padding:12px;
+    margin:10px;
+    text-align:left;
+    transition: 0.3s;
+    animation: fadeSlide 0.4s ease;
+}
+
+#results a:hover {
+    background: rgba(0,255,200,0.15);
+    transform: translateX(5px);
+}
+
+/* TERMINAL */
+#terminal {
+    border:1px solid #00ffcc;
+    height:240px;
+    overflow:auto;
+    margin:20px;
+    padding:10px;
+    border-radius: 12px;
+    box-shadow: 0 0 15px #00ffcc;
+    background: rgba(0,0,0,0.6);
+    scroll-behavior: smooth;
+}
+
+/* STATUS */
+.status {
+    color: yellow;
+    font-size: 12px;
+}
+
+/* ANIMATION */
+.fade-in {
+    animation: fadeSlide 0.5s ease forwards;
+}
+
+@keyframes fadeSlide {
+    from {
+        opacity:0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity:1;
+        transform: translateY(0);
+    }
+}
+
+/* LOADING */
+.loading::after {
+    content:"...";
+    animation: dots 1s infinite;
+}
+
+@keyframes dots {
+    0% { content:"."; }
+    50% { content:".."; }
+    100% { content:"..."; }
+}
+
+label {
+    margin:5px;
+    display:inline-block;
+}
+</style>
+
+</head>
+
+<body>
+
+<h1>🕵️ TOKO BETE DORKING</h1>
+
+<p style="text-align:center;color:yellow;">
+Tools ini hanya untuk edukasi & audit legal
+</p>
+
+<div class="container">
+
+<input id="domain" placeholder="example.com">
+<div class="status" id="status"></div>
+
+<br>
+
+<div>
+<label><input type="checkbox" value="files" checked> 📁 File</label>
+<label><input type="checkbox" value="admin" checked> 🔐 Admin</label>
+<label><input type="checkbox" value="config" checked> ⚙️ Config</label>
+<label><input type="checkbox" value="api" checked> 🔑 API</label>
+<label><input type="checkbox" value="dir" checked> 📂 Directory</label>
+<label><input type="checkbox" value="data" checked> 👤 Data</label>
+</div>
+
+<br>
+
+<button onclick="runScan()">🚀 Scan</button> <button onclick="aiMode()">🧠 AI Dork</button> <button onclick="realAI()">🔥 AI Real</button> <button onclick="openAll()">🌐 Open All</button> <button onclick="exportPDF()">📄 Export PDF</button> <button onclick="clearTerminal()">🧹 Clear</button>
+
+<div id="results"></div>
+
+</div>
+
+<div id="terminal"></div>
+
+<script>
+
+// ===== UTIL =====
+function getDomain(){
+    let d=document.getElementById("domain").value.trim();
+    if(!d){ log("❌ Masukkan domain dulu"); return null; }
+    return d;
+}
+
+// terminal typing effect
+function log(msg){
+    let t=document.getElementById("terminal");
+    let div=document.createElement("div");
+
+    let i=0;
+    let text="> "+msg;
+
+    let typing=setInterval(()=>{
+        div.innerHTML = text.substring(0,i);
+        i++;
+        if(i>text.length) clearInterval(typing);
+    },10);
+
+    t.appendChild(div);
+    t.scrollTop=t.scrollHeight;
+}
+
+function setStatus(s){
+    let el = document.getElementById("status");
+    el.innerText=s;
+    el.classList.add("loading");
+    setTimeout(()=>el.classList.remove("loading"),1500);
+}
+
+// ===== DORK =====
+function getDorks(domain){
+let selected=[...document.querySelectorAll("input[type=checkbox]:checked")].map(el=>el.value);
+let dorks=[];
+
+if(selected.includes("files")){
+dorks.push(`site:${domain} filetype:pdf`,`site:${domain} filetype:xls`,`site:${domain} filetype:doc`,`site:${domain} filetype:csv`);
+}
+if(selected.includes("admin")){
+dorks.push(`site:${domain} inurl:admin`,`site:${domain} inurl:login`,`site:${domain} intitle:"login"`);
+}
+if(selected.includes("config")){
+dorks.push(`site:${domain} filetype:env`,`site:${domain} "config.json"`);
+}
+if(selected.includes("api")){
+dorks.push(`site:${domain} "api_key"`,`site:${domain} "token"`);
+}
+if(selected.includes("dir")){
+dorks.push(`site:${domain} intitle:"index of"`);
+}
+if(selected.includes("data")){
+dorks.push(`site:${domain} "@gmail.com"`,`site:${domain} "confidential"`);
+}
+
+return dorks;
+}
+
+// ===== SCAN =====
+function runScan(){
+let d=getDomain(); if(!d) return;
+
+setStatus("Scanning...");
+let res=document.getElementById("results");
+res.innerHTML="";
+
+let dorks=getDorks(d);
+
+log("Scanning "+d);
+log("Total dork: "+dorks.length);
+
+dorks.forEach(q=>{
+    let url="https://www.google.com/search?q="+encodeURIComponent(q);
+    let a=document.createElement("a");
+    a.href=url;
+    a.target="_blank";
+    a.innerText=q;
+    a.classList.add("fade-in");
+    res.appendChild(a);
+});
+
+setStatus("Done");
+}
+
+// ===== AI DORK =====
+function aiMode(){
+let d=getDomain(); if(!d) return;
+
+setStatus("AI generating...");
+
+let res=document.getElementById("results");
+
+[
+`site:${d} "api_key"`,
+`site:${d} "token"`,
+`site:${d} filetype:json`,
+`site:${d} "password"`
+].forEach(q=>{
+    let url="https://www.google.com/search?q="+encodeURIComponent(q);
+    let a=document.createElement("a");
+    a.href=url;
+    a.target="_blank";
+    a.innerText="AI → "+q;
+    a.classList.add("fade-in");
+    res.appendChild(a);
+});
+
+setStatus("Done");
+}
+
+// ===== AI REAL =====
+async function realAI(){
+let d=getDomain(); if(!d) return;
+
+setStatus("AI scanning...");
+
+try{
+let r=await fetch("https://YOUR-BACKEND-URL/scan?domain="+d);
+let data=await r.json();
+
+log("Risk: "+data.risk);
+log("Score: "+data.score);
+
+data.findings.forEach(f=>log(f));
+
+setStatus("Backend OK");
+
+}catch{
+
+log("⚠️ Backend offline → AI local");
+
+let score=0;
+
+if(d.includes("admin")){ log("Possible admin exposure"); score++; }
+if(d.includes("api")){ log("Possible API exposure"); score++; }
+
+log("Score: "+score);
+
+setStatus("AI Local Mode");
+}
+}
+
+// ===== OPEN ALL =====
+function openAll(){
+document.querySelectorAll("#results a").forEach((l,i)=>{
+setTimeout(()=>window.open(l.href), i*400);
+});
+}
+
+// ===== PDF =====
+function exportPDF(){
+
+const { jsPDF } = window.jspdf;
+let doc = new jsPDF();
+
+function clean(text){
+return text.replace(/[^\x00-\x7F]/g,"").replace(/\s+/g," ").trim();
+}
+
+let domain=document.getElementById("domain").value;
+
+doc.setFont("Courier","bold");
+doc.setFontSize(16);
+doc.text("CYBER DORKING REPORT",10,15);
+
+doc.setFont("Courier","normal");
+doc.setFontSize(10);
+
+doc.text("Target : "+domain,10,25);
+doc.text("Date   : "+new Date().toLocaleString(),10,32);
+
+let y=45;
+
+doc.setFont("Courier","bold");
+doc.text("DORK RESULTS",10,y);
+y+=6;
+
+doc.setFont("Courier","normal");
+
+document.querySelectorAll("#results a").forEach((l,i)=>{
+let text=clean((i+1)+". "+l.innerText);
+let lines=doc.splitTextToSize(text,180);
+
+lines.forEach(line=>{
+if(y>280){ doc.addPage(); y=10; }
+doc.text(line,10,y);
+y+=5;
+});
+y+=2;
+});
+
+y+=5;
+
+doc.setFont("Courier","bold");
+doc.text("SCAN LOG",10,y);
+y+=6;
+
+doc.setFont("Courier","normal");
+
+let logs=document.getElementById("terminal").innerText.split("\n");
+
+logs.forEach(line=>{
+let text=clean(line);
+let lines=doc.splitTextToSize(text,180);
+
+lines.forEach(l=>{
+if(y>280){ doc.addPage(); y=10; }
+doc.text(l,10,y);
+y+=5;
+});
+});
+
+doc.save("cyber_report.pdf");
+
+log("✅ PDF sudah rapi & profesional");
+}
+
+// ===== CLEAR =====
+function clearTerminal(){
+document.getElementById("terminal").innerHTML="";
+}
+
+</script>
+
+</body>
+</html>
